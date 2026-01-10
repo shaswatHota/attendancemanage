@@ -44,6 +44,23 @@ export async function signIn(payload: { email: string; password: string }): Prom
   });
 }
 
+export interface VerifyFacultyResponse {
+  message: string;
+  faculty: {
+    id: string;
+    name: string;
+    email: string;
+    mobileNumber: string;
+  };
+}
+
+export async function verifyFaculty(name: string, phoneNumber: string): Promise<VerifyFacultyResponse> {
+  return apiFetch('/api/auth/verify-faculty', {
+    method: 'POST',
+    body: JSON.stringify({ name, phoneNumber })
+  });
+}
+
 // Sections
 export interface ApiSection {
   _id: string;
@@ -95,6 +112,81 @@ export async function correctAttendance(recordId: string, body: { studentId: str
 
 export async function submitAttendance(recordId: string) {
   return apiFetch(`/api/attendance/submit/${recordId}`, { method: 'POST' });
+}
+
+export async function bulkUpdateAttendance(recordId: string, body: { studentIds: string[]; status: 'Present' | 'Absent' }) {
+  return apiFetch(`/api/attendance/bulk-update/${recordId}`, {
+    method: 'PUT',
+    body: JSON.stringify(body)
+  });
+}
+
+// OTP endpoints
+export async function requestOTP(subjectCode: string): Promise<{ msg: string; mobileNumber: string; otp?: string }> {
+  return apiFetch('/api/otp/request', {
+    method: 'POST',
+    body: JSON.stringify({ subjectCode })
+  });
+}
+
+export interface VerifyOTPResponse {
+  msg: string;
+  token: string;
+  faculty: {
+    id: string;
+    name: string;
+    email: string;
+  };
+  subject: {
+    code: string;
+    name: string;
+    sectionId: string;
+  };
+}
+
+export async function verifyOTP(subjectCode: string, otp: string): Promise<VerifyOTPResponse> {
+  return apiFetch('/api/otp/verify', {
+    method: 'POST',
+    body: JSON.stringify({ subjectCode, otp })
+  });
+}
+
+// QR endpoints
+export interface GenerateQRTokenResponse {
+  token: string;
+  expiresIn: number;
+  sectionId: string;
+  sectionName: string;
+}
+
+export async function generateQRToken(subjectCode: string, facultyId: string): Promise<GenerateQRTokenResponse> {
+  return apiFetch('/api/qr/generate', {
+    method: 'POST',
+    body: JSON.stringify({ subjectCode, facultyId })
+  });
+}
+
+export interface ValidateQRTokenResponse {
+  valid: boolean;
+  subjectCode: string;
+  sectionId: string;
+  sectionName: string;
+  facultyName: string;
+  timeRemaining: number;
+}
+
+export async function validateQRToken(token: string): Promise<ValidateQRTokenResponse> {
+  return apiFetch('/api/qr/validate', {
+    method: 'POST',
+    body: JSON.stringify({ token })
+  });
+}
+
+export async function markAttendanceViaQR(token: string, studentId: string): Promise<{ success: boolean; sectionId: string; subjectCode: string; timeRemaining: number }> {
+  return apiFetch('/api/qr/mark-attendance', {
+    method: 'POST',
+    body: JSON.stringify({ token, studentId })
+  });
 }
 
 

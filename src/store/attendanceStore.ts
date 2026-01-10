@@ -2,6 +2,18 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { signIn, setToken as apiSetToken, getSections, getStudentsBySection, markAttendance as apiMarkAttendance } from '../lib/api';
 
+interface FacultyInfo {
+  id: string;
+  name: string;
+  email: string;
+}
+
+interface SubjectInfo {
+  code: string;
+  name: string;
+  sectionId: string;
+}
+
 export interface Student {
   id: string;
   name: string;
@@ -32,6 +44,8 @@ interface AttendanceState {
   isAuthenticated: boolean;
   teacherName: string;
   token: string | null;
+  facultyInfo: FacultyInfo | null;
+  subjectInfo: SubjectInfo | null;
   
   // Current session
   selectedSection: string; // section name (display)
@@ -51,6 +65,7 @@ interface AttendanceState {
   
   // Actions
   login: (email: string, password: string) => Promise<boolean>;
+  loginWithOTP: (token: string, faculty: FacultyInfo, subject: SubjectInfo) => Promise<boolean>;
   logout: () => void;
   loadSections: () => Promise<void>;
   setSelectedSection: (sectionName: string) => Promise<void>;
@@ -73,6 +88,8 @@ export const useAttendanceStore = create<AttendanceState>()(
       isAuthenticated: false,
       teacherName: '',
       token: null,
+      facultyInfo: null,
+      subjectInfo: null,
       selectedSection: '',
       currentSessionId: '',
       sectionNameToId: {},
@@ -94,11 +111,33 @@ export const useAttendanceStore = create<AttendanceState>()(
         }
       },
 
+      loginWithOTP: async (token: string, faculty: FacultyInfo, subject: SubjectInfo) => {
+        try {
+          apiSetToken(token);
+          set({ 
+            isAuthenticated: true, 
+            teacherName: faculty.name,
+            token,
+            facultyInfo: faculty,
+            subjectInfo: subject,
+          });
+          
+          // Load section info
+          const sectionId = subject.sectionId;
+          // You may want to load students here as well
+          return true;
+        } catch {
+          return false;
+        }
+      },
+
       logout: () => {
         set({ 
           isAuthenticated: false, 
           teacherName: '',
           token: null,
+          facultyInfo: null,
+          subjectInfo: null,
           selectedSection: '',
           currentSessionId: '',
           currentAttendance: {},

@@ -2,9 +2,10 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { useAttendanceStore } from './store/attendanceStore';
 import Layout from './components/Layout';
-import LoginPage from './pages/LoginPage';
+import MainLoginPage from './pages/MainLoginPage';
 import SectionsPage from './pages/SectionsPage';
 import AttendancePage from './pages/AttendancePage';
+import AttendanceDashboard from './pages/AttendanceDashboard';
 import ReportsPage from './pages/ReportsPage';
 import HistoryPage from './pages/HistoryPage';
 
@@ -17,7 +18,7 @@ function App() {
         <Route path="/" element={<Layout />}>
           <Route 
             index 
-            element={isAuthenticated ? <Navigate to="/sections" replace /> : <LoginPage />} 
+            element={isAuthenticated ? <Navigate to="/attendance" replace /> : <MainLoginPage />} 
           />
           <Route
             path="/sections"
@@ -26,6 +27,10 @@ function App() {
           <Route
             path="/attendance"
             element={isAuthenticated ? <AttendancePage /> : <Navigate to="/" replace />}
+          />
+          <Route
+            path="/attendance-dashboard"
+            element={isAuthenticated ? <AttendanceDashboard /> : <Navigate to="/" replace />}
           />
           <Route
             path="/reports"
