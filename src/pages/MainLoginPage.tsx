@@ -1,20 +1,11 @@
-import React, { useState } from 'react';
+import React from 'react';
 import LoginPage from './LoginPage';
-import SubjectCodeLoginPage from './SubjectCodeLoginPage';
 
-const MainLoginPage: React.FC = () => {
-  const [step, setStep] = useState<'verify' | 'subject-otp'>('verify');
-
-  const handleFacultyVerified = () => {
-    setStep('subject-otp');
-  };
-
-  if (step === 'subject-otp') {
-    return <SubjectCodeLoginPage />;
-  }
-
-  return <LoginPage onVerified={handleFacultyVerified} />;
-};
+/**
+ * Entry point for the unauthenticated flow.
+ * LoginPage now manages both the identity step and the OTP step internally,
+ * so MainLoginPage is a thin wrapper kept for backwards-compat with App routing.
+ */
+const MainLoginPage: React.FC = () => <LoginPage />;
 
 export default MainLoginPage;
-

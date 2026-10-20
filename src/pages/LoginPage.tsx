@@ -1,120 +1,134 @@
 import React, { useState } from 'react';
-import { User, Phone, ArrowRight } from 'lucide-react';
 import { verifyFaculty } from '../lib/api';
+import OtpVerifyPage from './OtpVerifyPage';
 
-interface LoginPageProps {
-  onVerified: () => void;
-}
-
-const LoginPage: React.FC<LoginPageProps> = ({ onVerified }) => {
-  const [name, setName] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
+const LoginPage: React.FC = () => {
+  const [name,  setName]  = useState('');
+  const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const [step, setStep] = useState<'identity' | 'otp'>('identity');
+  const [verifiedFacultyId,   setVerifiedFacultyId]   = useState('');
+  const [verifiedFacultyName, setVerifiedFacultyName] = useState('');
+  const [mobileHint,          setMobileHint]          = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
-
     try {
-      const response = await verifyFaculty(name, phoneNumber);
-      // Store faculty info temporarily for subject code page
-      sessionStorage.setItem('verifiedFaculty', JSON.stringify(response.faculty));
-      onVerified();
+      const res = await verifyFaculty(name.trim(), phone.trim());
+      sessionStorage.setItem('verifiedFaculty', JSON.stringify(res.faculty));
+      setVerifiedFacultyId(res.faculty.id);
+      setVerifiedFacultyName(res.faculty.name);
+      setMobileHint(res.faculty.mobileNumber.replace(/\d(?=\d{2})/g, '*'));
+      setStep('otp');
     } catch (err: any) {
-      setError(err.message || 'Verification failed. Please check your name and phone number.');
+      setError(err.message || 'Verification failed. Check your name and phone number.');
     } finally {
       setLoading(false);
     }
   };
 
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/\D/g, ''); // Only numbers
-    setPhoneNumber(value);
-  };
+  if (step === 'otp') {
+    return (
+      <OtpVerifyPage
+        facultyId={verifiedFacultyId}
+        facultyName={verifiedFacultyName}
+        mobileHint={mobileHint}
+        onBack={() => { setStep('identity'); setError(''); }}
+      />
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-800 flex items-center justify-center px-4">
-      <div className="max-w-md w-full">
-        {/* Logo Section */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-white/20 rounded-full mb-4">
-            <User className="h-8 w-8 text-white" />
-          </div>
-          <h1 className="text-3xl font-bold text-white mb-2">AttendanceTracker</h1>
-          <p className="text-blue-100">Smart attendance management for educators</p>
+    <div
+      className="min-h-screen flex items-center justify-center px-6"
+      style={{ background: 'linear-gradient(160deg, #E8E8EE 0%, #F4F4F7 50%, #DCDCE4 100%)' }}
+    >
+      <div className="w-full max-w-md">
+
+        {/* Wordmark */}
+        <div className="mb-10">
+          <p className="text-xs tracking-[0.35em] text-[#9999A5] uppercase mb-1">SmartAttend</p>
+          <h1
+            className="text-4xl font-black leading-tight"
+            style={{ color: '#1A1A1F' }}
+          >
+            Faculty login
+          </h1>
+          <p className="mt-2 text-sm text-[#6B6B75]">
+            Enter your registered name and phone number.
+          </p>
         </div>
 
-        {/* Login Form */}
-        <div className="bg-white/95 backdrop-blur-sm rounded-2xl shadow-2xl p-8">
-          <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">Faculty Login</h2>
-          
-          <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Card */}
+        <div
+          className="rounded-2xl border border-[#D4D4DC] p-8 shadow-lg"
+          style={{ background: 'linear-gradient(145deg, #FFFFFF 0%, #F7F7F9 100%)' }}
+        >
+          <form onSubmit={handleSubmit} noValidate className="space-y-7">
+
+            {/* Name */}
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
-                Full Name
+              <label htmlFor="name" className="block text-xs tracking-[0.2em] text-[#6B6B75] uppercase mb-2">
+                Full name
               </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <User className="h-5 w-5 text-gray-400" />
-                </div>
-                <input
-                  id="name"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                  placeholder="Enter your full name"
-                  required
-                  autoFocus
-                />
-              </div>
+              <input
+                id="name"
+                type="text"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                placeholder="e.g. Dr. John Doe"
+                required
+                autoFocus
+                className="w-full bg-white border border-[#D4D4DC] rounded-lg px-4 py-3 text-[#1A1A1F] text-base placeholder:text-[#C0C0CA] focus:outline-none focus:border-[#1A1A1F] transition-colors"
+              />
             </div>
 
+            {/* Phone */}
             <div>
-              <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700 mb-2">
-                Phone Number
+              <label htmlFor="phone" className="block text-xs tracking-[0.2em] text-[#6B6B75] uppercase mb-2">
+                Phone number
               </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Phone className="h-5 w-5 text-gray-400" />
-                </div>
-                <input
-                  id="phoneNumber"
-                  type="tel"
-                  value={phoneNumber}
-                  onChange={handlePhoneChange}
-                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                  placeholder="Enter your phone number"
-                  required
-                />
-              </div>
-              <p className="mt-1 text-xs text-gray-500">Enter your registered mobile number</p>
+              <input
+                id="phone"
+                type="tel"
+                inputMode="numeric"
+                value={phone}
+                onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
+                placeholder="registered mobile"
+                required
+                className="w-full bg-white border border-[#D4D4DC] rounded-lg px-4 py-3 text-[#1A1A1F] text-base font-mono placeholder:text-[#C0C0CA] focus:outline-none focus:border-[#1A1A1F] transition-colors"
+              />
+              <p className="text-xs text-[#9999A5] mt-1.5">Enter the number registered with the system.</p>
             </div>
 
+            {/* Error */}
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">
+              <p role="alert" className="text-sm text-[#C0392B] bg-red-50 border border-red-200 rounded-lg px-4 py-2">
                 {error}
-              </div>
+              </p>
             )}
 
+            {/* Submit */}
             <button
               type="submit"
-              disabled={loading}
-              className="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 px-4 rounded-lg font-semibold hover:from-blue-700 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
+              disabled={loading || !name.trim() || !phone.trim()}
+              className="w-full py-3.5 rounded-lg text-white font-bold text-sm tracking-widest uppercase transition-all active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A1A1F] focus-visible:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed"
+              style={{ background: 'linear-gradient(135deg, #2C2C34 0%, #1A1A1F 60%, #111118 100%)' }}
             >
-              <span>{loading ? 'Verifying...' : 'Verify & Continue'}</span>
-              {!loading && <ArrowRight className="h-5 w-5" />}
+              {loading ? 'Checking…' : 'Continue →'}
             </button>
-          </form>
 
-          <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-            <p className="text-sm text-blue-800">
-              Enter your registered name and phone number to continue. If you haven't registered yet, please contact the administrator.
-            </p>
-          </div>
+          </form>
         </div>
+
+        {/* Footer hint */}
+        <p className="text-center text-xs text-[#9999A5] mt-6">
+          Contact your administrator if you're not registered.
+        </p>
       </div>
     </div>
   );

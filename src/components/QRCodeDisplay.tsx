@@ -1,135 +1,148 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { generateQRToken } from '../lib/api';
 import { RefreshCw } from 'lucide-react';
-// @ts-ignore - qrcode.react types may not be available
+// @ts-ignore
 import { QRCodeSVG } from 'qrcode.react';
 
 interface QRCodeDisplayProps {
   subjectCode: string;
-  facultyId: string;
   sectionId: string;
 }
 
-const QRCodeDisplay: React.FC<QRCodeDisplayProps> = ({ subjectCode, facultyId, sectionId }) => {
-  const [currentToken, setCurrentToken] = useState<string>('');
-  const [timeRemaining, setTimeRemaining] = useState<number>(31);
-  const [loading, setLoading] = useState(false);
+const QRCodeDisplay: React.FC<QRCodeDisplayProps> = ({ subjectCode, sectionId: _sectionId }) => {
+  const [currentToken,  setCurrentToken]  = useState('');
+  const [timeRemaining, setTimeRemaining] = useState(31);
+  const [loading,       setLoading]       = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const generateNewToken = async () => {
     setLoading(true);
     try {
-      const response = await generateQRToken(subjectCode, facultyId);
-      setCurrentToken(response.token);
+      const res = await generateQRToken(subjectCode);
+      setCurrentToken(res.token);
       setTimeRemaining(31);
-    } catch (err) {
-      console.error('Failed to generate QR token:', err);
-      alert('Failed to generate QR code. Please try again.');
+    } catch {
+      // will retry on next interval
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    // Generate initial token
     generateNewToken();
-
-    // Set up interval to refresh token every 30 seconds
-    intervalRef.current = setInterval(() => {
-      generateNewToken();
-    }, 30000); // 30 seconds
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    };
+    intervalRef.current = setInterval(generateNewToken, 30000);
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [subjectCode, facultyId]);
+  }, [subjectCode]);
 
   useEffect(() => {
-    // Update countdown timer
-    if (timeRemaining > 0) {
-      const timer = setTimeout(() => {
-        setTimeRemaining(prev => Math.max(0, prev - 1));
-      }, 1000);
-
-      return () => clearTimeout(timer);
-    }
+    if (timeRemaining <= 0) return;
+    const t = setTimeout(() => setTimeRemaining(p => Math.max(0, p - 1)), 1000);
+    return () => clearTimeout(t);
   }, [timeRemaining]);
 
+  const urgent = timeRemaining <= 7;
+  const progress = timeRemaining / 31; // 0–1
+
   return (
-    <div className="w-full">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-6 text-center">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Attendance QR Code</h1>
-          <p className="text-gray-600">Subject: {subjectCode}</p>
-        </div>
+    <div className="max-w-lg mx-auto">
 
-        {/* QR Code Display */}
-        <div className="bg-white rounded-2xl shadow-xl p-8">
-          <div className="flex flex-col items-center justify-center">
-            <div className="relative">
-              {loading ? (
-                <div className="w-96 h-96 flex items-center justify-center bg-gray-100 rounded-2xl">
-                  <div className="text-center">
-                    <RefreshCw className="h-12 w-12 text-gray-400 animate-spin mx-auto mb-4" />
-                    <p className="text-gray-600">Generating QR Code...</p>
-                  </div>
-                </div>
-              ) : currentToken ? (
-                <>
-                  <div className="bg-white p-6 rounded-2xl shadow-lg">
-                    <QRCodeSVG 
-                      value={currentToken} 
-                      size={384}
-                      level="H"
-                      includeMargin={true}
-                    />
-                  </div>
-                  <div className="mt-6 text-center">
-                    <p className="text-2xl font-mono font-bold text-gray-900 mb-2">{currentToken}</p>
-                    <div className="flex items-center justify-center space-x-2">
-                      <div className={`h-3 w-3 rounded-full ${timeRemaining > 5 ? 'bg-green-500' : 'bg-orange-500 animate-pulse'}`}></div>
-                      <p className={`text-lg font-semibold ${timeRemaining > 5 ? 'text-gray-700' : 'text-orange-600'}`}>
-                        Valid for {timeRemaining} seconds
-                      </p>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <div className="w-96 h-96 flex items-center justify-center bg-gray-100 rounded-2xl">
-                  <p className="text-gray-600">Loading QR Code...</p>
-                </div>
-              )}
+      {/* QR card */}
+      <div
+        className="rounded-2xl border border-[#D4D4DC] p-8 shadow-xl mb-6"
+        style={{ background: 'linear-gradient(145deg, #FFFFFF 0%, #F7F7F9 100%)', boxShadow: '0 8px 40px rgba(26,26,31,0.10), inset 0 1px 0 rgba(255,255,255,0.9)' }}
+      >
+        <div className="flex flex-col items-center">
+
+          {loading || !currentToken ? (
+            <div
+              className="w-72 h-72 flex items-center justify-center rounded-xl border border-[#D4D4DC]"
+              style={{ background: 'linear-gradient(145deg, #F4F4F7, #E8E8EE)' }}
+            >
+              <div className="text-center">
+                <RefreshCw className="h-10 w-10 text-[#9999A5] animate-spin mx-auto mb-3" />
+                <p className="text-sm text-[#6B6B75]">Generating QR…</p>
+              </div>
             </div>
+          ) : (
+            <>
+              {/* QR frame with metallic border */}
+              <div
+                className="p-4 rounded-xl"
+                style={{
+                  background: 'linear-gradient(145deg, #FFFFFF, #F0F0F2)',
+                  boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(26,26,31,0.08)',
+                  border: '2px solid',
+                  borderColor: urgent ? '#C0392B' : '#D4D4DC',
+                  transition: 'border-color 0.3s',
+                }}
+              >
+                <QRCodeSVG
+                  value={currentToken}
+                  size={256}
+                  level="H"
+                  includeMargin={false}
+                />
+              </div>
 
-            <div className="mt-8 text-center">
-              <p className="text-gray-600 mb-4">
-                Students should scan this QR code with their mobile app
-              </p>
-              <p className="text-sm text-gray-500">
-                QR code refreshes automatically every 30 seconds to prevent sharing
-              </p>
-            </div>
-          </div>
-        </div>
+              {/* Token + countdown */}
+              <div className="mt-6 w-full text-center">
+                <p
+                  className="text-xl font-black font-mono tracking-widest mb-3"
+                  style={{ color: '#1A1A1F' }}
+                >
+                  {currentToken}
+                </p>
 
-        {/* Instructions */}
-        <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <h3 className="text-gray-900 font-semibold mb-2">Instructions:</h3>
-          <ul className="text-gray-700 text-sm space-y-1">
-            <li>• The QR code is valid for 31 seconds</li>
-            <li>• It automatically refreshes every 30 seconds</li>
-            <li>• Students must scan within the validity window</li>
-            <li>• Use the "Home" tab to manually manage attendance if needed</li>
-          </ul>
+                {/* Progress bar */}
+                <div className="w-full h-1.5 rounded-full bg-[#E8E8EE] overflow-hidden mb-2">
+                  <div
+                    className="h-full rounded-full transition-all duration-1000"
+                    style={{
+                      width: `${progress * 100}%`,
+                      background: urgent
+                        ? 'linear-gradient(90deg, #C0392B, #E74C3C)'
+                        : 'linear-gradient(90deg, #2C2C34, #6B6B75)',
+                    }}
+                  />
+                </div>
+
+                <div className="flex items-center justify-center gap-2">
+                  <span
+                    className="inline-block w-2 h-2 rounded-full"
+                    style={{
+                      background: urgent ? '#C0392B' : '#1A1A1F',
+                      animation: urgent ? 'pulse 1s infinite' : 'none',
+                    }}
+                  />
+                  <p
+                    className="text-sm font-semibold"
+                    style={{ color: urgent ? '#C0392B' : '#3D3D45' }}
+                  >
+                    Valid for {timeRemaining}s
+                  </p>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
+
+      {/* Instructions card */}
+      <div
+        className="rounded-xl border border-[#D4D4DC] px-6 py-4"
+        style={{ background: 'linear-gradient(145deg, #FFFFFF 0%, #F7F7F9 100%)' }}
+      >
+        <p className="text-xs tracking-[0.2em] text-[#9999A5] uppercase mb-2">Instructions</p>
+        <ul className="text-sm text-[#6B6B75] space-y-1">
+          <li>· Students scan this QR with their mobile app</li>
+          <li>· Code expires every <strong className="text-[#3D3D45]">31 seconds</strong> and auto-refreshes</li>
+          <li>· Do not share the screen outside the classroom</li>
+        </ul>
+      </div>
+
     </div>
   );
 };
 
 export default QRCodeDisplay;
-
